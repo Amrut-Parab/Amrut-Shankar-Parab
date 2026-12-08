@@ -1,0 +1,7 @@
+<resources>
+    <string name="app_name">Goa Services</string>
+    <string name="brand_title">GOA SERVICES</string>
+    <string name="brand_tagline">Find Local Services. Connect. Get Work Done.</string>
+    <string name="platform_disclaimer">GOA SERVICES is a local business discovery and listing platform, not the employer or direct service provider. Always verify quotes and credentials before hiring.</string>
+    <string name="cloud_connected_notice">Connected to Cloud Firestore: Verified Goa listings, favourites, and reviews sync securely across devices.</string>
+</resources>

@@ -1,0 +1,378 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        (request.auth.token.email_verified == true && request.auth.token.email == 'amrutparabamrut@gmail.com')
+      );
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isValidUser(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 100 &&
+             data.email is string && data.email.size() >= 3 && data.email.size() <= 150 &&
+             data.phone is string && data.phone.size() <= 20 &&
+             data.role in ['CUSTOMER', 'BUSINESS_OWNER', 'ADMIN'] &&
+             data.preferredLanguage in ['en', 'hi', 'mr', 'kok'] &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidBusiness(data) {
+      return data.ownerUserId is string && data.ownerUserId.size() >= 1 && data.ownerUserId.size() <= 128 &&
+             data.businessName is string && data.businessName.size() >= 3 && data.businessName.size() <= 120 &&
+             data.ownerName is string && data.ownerName.size() >= 2 && data.ownerName.size() <= 100 &&
+             data.mobileNumber is string && data.mobileNumber.size() >= 10 && data.mobileNumber.size() <= 15 &&
+             data.whatsappNumber is string && data.whatsappNumber.size() >= 10 && data.whatsappNumber.size() <= 15 &&
+             data.email is string && data.email.size() >= 3 && data.email.size() <= 150 &&
+             data.categoryId is string && data.categoryId.size() >= 1 && data.categoryId.size() <= 128 &&
+             data.categoryName is string && data.categoryName.size() >= 2 && data.categoryName.size() <= 80 &&
+             data.serviceDescription is string && data.serviceDescription.size() >= 15 && data.serviceDescription.size() <= 2000 &&
+             data.address is string && data.address.size() >= 5 && data.address.size() <= 300 &&
+             data.village is string && data.village.size() >= 1 && data.village.size() <= 80 &&
+             data.town is string && data.town.size() >= 1 && data.town.size() <= 80 &&
+             data.district in ['North Goa', 'South Goa'] &&
+             data.pinCode is string && data.pinCode.size() == 6 &&
+             data.googleMapsLink is string && data.googleMapsLink.size() <= 500 &&
+             data.photoUris is string && data.photoUris.size() <= 3000 &&
+             data.workingHours is string && data.workingHours.size() >= 2 && data.workingHours.size() <= 120 &&
+             data.yearsOfExperience is int && data.yearsOfExperience >= 0 && data.yearsOfExperience <= 80 &&
+             data.status in ['PENDING', 'APPROVED', 'REJECTED', 'SUSPENDED'] &&
+             data.planType in ['FREE', 'PREMIUM', 'FEATURED'] &&
+             data.isFeatured is bool &&
+             data.isVerified is bool &&
+             data.isDemo is bool &&
+             data.viewsCount is int && data.viewsCount >= 0 &&
+             data.callClicks is int && data.callClicks >= 0 &&
+             data.whatsappClicks is int && data.whatsappClicks >= 0 &&
+             data.averageRating is number && data.averageRating >= 0 && data.averageRating <= 5 &&
+             data.reviewCount is int && data.reviewCount >= 0 &&
+             (!('subscriptionExpiresAt' in data) || data.subscriptionExpiresAt == null || data.subscriptionExpiresAt is int) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidCategory(data) {
+      return data.name is string && data.name.size() >= 2 && data.name.size() <= 80 &&
+             data.iconKey is string && data.iconKey.size() >= 1 && data.iconKey.size() <= 50 &&
+             data.sortOrder is int && data.sortOrder >= 0 && data.sortOrder <= 1000 &&
+             data.isActive is bool;
+    }
+
+    function isValidLocation(data) {
+      return data.district in ['North Goa', 'South Goa'] &&
+             data.town is string && data.town.size() >= 1 && data.town.size() <= 80 &&
+             data.village is string && data.village.size() >= 1 && data.village.size() <= 80 &&
+             data.isActive is bool;
+    }
+
+    function isValidReview(data) {
+      return data.businessId is string && isValidId(data.businessId) &&
+             data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.userName is string && data.userName.size() >= 1 && data.userName.size() <= 100 &&
+             data.rating is int && data.rating >= 1 && data.rating <= 5 &&
+             data.comment is string && data.comment.size() >= 5 && data.comment.size() <= 1000 &&
+             data.serviceDate is string && data.serviceDate.size() >= 4 && data.serviceDate.size() <= 40 &&
+             data.isHidden is bool &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidFavourite(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.businessId is string && isValidId(data.businessId) &&
+             isValidTimestamp(data.createdAt);
+    }
+
+    function isValidReport(data) {
+      return data.businessId is string && isValidId(data.businessId) &&
+             data.businessName is string && data.businessName.size() >= 1 && data.businessName.size() <= 120 &&
+             data.reporterUserId is string && data.reporterUserId.size() >= 1 && data.reporterUserId.size() <= 128 &&
+             data.reporterName is string && data.reporterName.size() >= 1 && data.reporterName.size() <= 100 &&
+             data.reason is string && data.reason.size() >= 3 && data.reason.size() <= 150 &&
+             data.details is string && data.details.size() <= 1000 &&
+             data.status in ['OPEN', 'RESOLVED', 'DISMISSED'] &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidSubscription(data) {
+      return data.businessId is string && isValidId(data.businessId) &&
+             data.businessName is string && data.businessName.size() >= 1 && data.businessName.size() <= 120 &&
+             data.ownerUserId is string && data.ownerUserId.size() >= 1 && data.ownerUserId.size() <= 128 &&
+             data.planType in ['PREMIUM', 'FEATURED'] &&
+             data.amountInr is int && (data.amountInr == 199 || data.amountInr == 499) &&
+             data.paymentReference is string && data.paymentReference.size() >= 6 && data.paymentReference.size() <= 120 &&
+             data.proofImageUri is string && data.proofImageUri.size() <= 500 &&
+             data.status in ['PENDING_APPROVAL', 'ACTIVE', 'REJECTED', 'EXPIRED'] &&
+             (!('startsAt' in data) || data.startsAt == null || data.startsAt is int) &&
+             (!('expiresAt' in data) || data.expiresAt == null || data.expiresAt is int) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidAdminSettings(data) {
+      return data.upiId is string && data.upiId.size() <= 100 &&
+             data.bankAccountName is string && data.bankAccountName.size() <= 120 &&
+             data.bankAccountNumber is string && data.bankAccountNumber.size() <= 60 &&
+             data.ifscCode is string && data.ifscCode.size() <= 30 &&
+             data.paymentInstructions is string && data.paymentInstructions.size() <= 1000 &&
+             data.supportPhone is string && data.supportPhone.size() <= 30 &&
+             data.supportEmail is string && data.supportEmail.size() <= 150 &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    match /admins/{adminId} {
+      allow get: if isSignedIn() && isValidId(adminId) && request.auth.uid == adminId;
+      allow list, write: if false;
+    }
+
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (request.auth.uid == userId || isAdmin());
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+
+      allow create: if isSignedIn() &&
+                       isValidId(userId) &&
+                       request.auth.uid == userId &&
+                       isValidUser(incoming()) &&
+                       incoming().userId == request.auth.uid &&
+                       (incoming().role in ['CUSTOMER', 'BUSINESS_OWNER'] || isAdmin()) &&
+                       incoming().keys().hasAll(['userId', 'name', 'email', 'phone', 'role', 'preferredLanguage', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'name', 'email', 'phone', 'role', 'preferredLanguage', 'createdAt', 'updatedAt']);
+
+      allow update: if isSignedIn() &&
+                       isValidId(userId) &&
+                       request.auth.uid == userId &&
+                       isValidUser(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         isAdmin() ||
+                         (
+                           incoming().role in ['CUSTOMER', 'BUSINESS_OWNER'] &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['name', 'phone', 'preferredLanguage', 'role', 'updatedAt'])
+                         )
+                       );
+
+      allow delete: if isSignedIn() && isValidId(userId) && (request.auth.uid == userId || isAdmin());
+    }
+
+    match /categories/{categoryId} {
+      allow get: if isSignedIn() && isValidId(categoryId) && (resource.data.isActive == true || isAdmin());
+      allow list: if isSignedIn() && (resource.data.isActive == true || isAdmin());
+      allow create: if isSignedIn() && isValidId(categoryId) && isValidCategory(incoming()) && isAdmin() &&
+                       incoming().keys().hasAll(['name', 'iconKey', 'sortOrder', 'isActive']) &&
+                       incoming().keys().hasOnly(['name', 'iconKey', 'sortOrder', 'isActive']);
+      allow update: if isSignedIn() && isValidId(categoryId) && isValidCategory(incoming()) && isAdmin() &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['name', 'iconKey', 'sortOrder', 'isActive']);
+      allow delete: if isSignedIn() && isValidId(categoryId) && isAdmin();
+    }
+
+    match /locations/{locationId} {
+      allow get: if isSignedIn() && isValidId(locationId) && (resource.data.isActive == true || isAdmin());
+      allow list: if isSignedIn() && (resource.data.isActive == true || isAdmin());
+      allow create: if isSignedIn() && isValidId(locationId) && isValidLocation(incoming()) && isAdmin() &&
+                       incoming().keys().hasAll(['district', 'town', 'village', 'isActive']) &&
+                       incoming().keys().hasOnly(['district', 'town', 'village', 'isActive']);
+      allow update: if isSignedIn() && isValidId(locationId) && isValidLocation(incoming()) && isAdmin() &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['district', 'town', 'village', 'isActive']);
+      allow delete: if isSignedIn() && isValidId(locationId) && isAdmin();
+    }
+
+    match /businesses/{businessId} {
+      allow get: if isSignedIn() && isValidId(businessId) && (
+        resource.data.status == 'APPROVED' ||
+        resource.data.ownerUserId == request.auth.uid ||
+        isAdmin()
+      );
+      allow list: if isSignedIn() && (
+        resource.data.status == 'APPROVED' ||
+        resource.data.ownerUserId == request.auth.uid ||
+        isAdmin()
+      );
+
+      allow create: if isSignedIn() &&
+                       isValidId(businessId) &&
+                       isValidBusiness(incoming()) &&
+                       incoming().keys().hasAll(['ownerUserId', 'businessName', 'ownerName', 'mobileNumber', 'whatsappNumber', 'email', 'categoryId', 'categoryName', 'serviceDescription', 'address', 'village', 'town', 'district', 'pinCode', 'googleMapsLink', 'photoUris', 'workingHours', 'yearsOfExperience', 'status', 'planType', 'isFeatured', 'isVerified', 'isDemo', 'viewsCount', 'callClicks', 'whatsappClicks', 'averageRating', 'reviewCount', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['ownerUserId', 'businessName', 'ownerName', 'mobileNumber', 'whatsappNumber', 'email', 'categoryId', 'categoryName', 'serviceDescription', 'address', 'village', 'town', 'district', 'pinCode', 'googleMapsLink', 'photoUris', 'workingHours', 'yearsOfExperience', 'status', 'planType', 'isFeatured', 'isVerified', 'isDemo', 'viewsCount', 'callClicks', 'whatsappClicks', 'averageRating', 'reviewCount', 'subscriptionExpiresAt', 'createdAt', 'updatedAt']) &&
+                       (
+                         isAdmin() ||
+                         (
+                           incoming().ownerUserId == request.auth.uid &&
+                           incoming().status == 'PENDING' &&
+                           incoming().planType == 'FREE' &&
+                           incoming().isFeatured == false &&
+                           incoming().isVerified == false &&
+                           incoming().isDemo == false &&
+                           incoming().viewsCount == 0 &&
+                           incoming().callClicks == 0 &&
+                           incoming().whatsappClicks == 0 &&
+                           incoming().averageRating == 0 &&
+                           incoming().reviewCount == 0
+                         )
+                       );
+
+      allow update: if isSignedIn() &&
+                       isValidId(businessId) &&
+                       isValidBusiness(incoming()) &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         isAdmin() ||
+                         (
+                           existing().ownerUserId == request.auth.uid &&
+                           incoming().ownerUserId == existing().ownerUserId &&
+                           incoming().status == existing().status &&
+                           incoming().planType == existing().planType &&
+                           incoming().isFeatured == existing().isFeatured &&
+                           incoming().isVerified == existing().isVerified &&
+                           incoming().isDemo == existing().isDemo &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['businessName', 'serviceDescription', 'address', 'mobileNumber', 'whatsappNumber', 'workingHours', 'googleMapsLink', 'photoUris', 'updatedAt'])
+                         ) ||
+                         (
+                           existing().status == 'APPROVED' &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['viewsCount', 'callClicks', 'whatsappClicks']) &&
+                           incoming().viewsCount >= existing().viewsCount && incoming().viewsCount <= existing().viewsCount + 1 &&
+                           incoming().callClicks >= existing().callClicks && incoming().callClicks <= existing().callClicks + 1 &&
+                           incoming().whatsappClicks >= existing().whatsappClicks && incoming().whatsappClicks <= existing().whatsappClicks + 1
+                         ) ||
+                         (
+                           existing().status == 'APPROVED' &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['averageRating', 'reviewCount']) &&
+                           incoming().reviewCount >= existing().reviewCount && incoming().reviewCount <= existing().reviewCount + 1
+                         )
+                       );
+
+      allow delete: if isSignedIn() && isValidId(businessId) && isAdmin();
+    }
+
+    match /reviews/{reviewId} {
+      allow get: if isSignedIn() && isValidId(reviewId) && (resource.data.isHidden == false || resource.data.userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.isHidden == false || resource.data.userId == request.auth.uid || isAdmin());
+
+      allow create: if isSignedIn() &&
+                       isValidId(reviewId) &&
+                       isValidReview(incoming()) &&
+                       incoming().keys().hasAll(['businessId', 'userId', 'userName', 'rating', 'comment', 'serviceDate', 'isHidden', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['businessId', 'userId', 'userName', 'rating', 'comment', 'serviceDate', 'isHidden', 'createdAt', 'updatedAt']) &&
+                       (
+                         isAdmin() ||
+                         (
+                           incoming().userId == request.auth.uid &&
+                           incoming().isHidden == false &&
+                           exists(/databases/$(database)/documents/businesses/$(incoming().businessId))
+                         )
+                       );
+
+      allow update: if isSignedIn() &&
+                       isValidId(reviewId) &&
+                       isValidReview(incoming()) &&
+                       isAdmin() &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['isHidden', 'updatedAt']);
+
+      allow delete: if isSignedIn() && isValidId(reviewId) && (existing().userId == request.auth.uid || isAdmin());
+    }
+
+    match /favourites/{favId} {
+      allow get: if isSignedIn() && isValidId(favId) && resource.data.userId == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+
+      allow create: if isSignedIn() &&
+                       isValidId(favId) &&
+                       isValidFavourite(incoming()) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll(['userId', 'businessId', 'createdAt']) &&
+                       incoming().keys().hasOnly(['userId', 'businessId', 'createdAt']) &&
+                       exists(/databases/$(database)/documents/businesses/$(incoming().businessId));
+
+      allow update: if false;
+      allow delete: if isSignedIn() && isValidId(favId) && existing().userId == request.auth.uid;
+    }
+
+    match /reports/{reportId} {
+      allow get: if isSignedIn() && isValidId(reportId) && (resource.data.reporterUserId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.reporterUserId == request.auth.uid || isAdmin());
+
+      allow create: if isSignedIn() &&
+                       isValidId(reportId) &&
+                       isValidReport(incoming()) &&
+                       incoming().reporterUserId == request.auth.uid &&
+                       incoming().status == 'OPEN' &&
+                       incoming().keys().hasAll(['businessId', 'businessName', 'reporterUserId', 'reporterName', 'reason', 'details', 'status', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['businessId', 'businessName', 'reporterUserId', 'reporterName', 'reason', 'details', 'status', 'createdAt', 'updatedAt']) &&
+                       exists(/databases/$(database)/documents/businesses/$(incoming().businessId));
+
+      allow update: if isSignedIn() &&
+                       isValidId(reportId) &&
+                       isValidReport(incoming()) &&
+                       isAdmin() &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+
+      allow delete: if isSignedIn() && isValidId(reportId) && isAdmin();
+    }
+
+    match /subscriptions/{subId} {
+      allow get: if isSignedIn() && isValidId(subId) && (resource.data.ownerUserId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.ownerUserId == request.auth.uid || isAdmin());
+
+      allow create: if isSignedIn() &&
+                       isValidId(subId) &&
+                       isValidSubscription(incoming()) &&
+                       incoming().ownerUserId == request.auth.uid &&
+                       incoming().status == 'PENDING_APPROVAL' &&
+                       incoming().keys().hasAll(['businessId', 'businessName', 'ownerUserId', 'planType', 'amountInr', 'paymentReference', 'proofImageUri', 'status', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['businessId', 'businessName', 'ownerUserId', 'planType', 'amountInr', 'paymentReference', 'proofImageUri', 'status', 'startsAt', 'expiresAt', 'createdAt', 'updatedAt']) &&
+                       get(/databases/$(database)/documents/businesses/$(incoming().businessId)).data.ownerUserId == request.auth.uid;
+
+      allow update: if isSignedIn() &&
+                       isValidId(subId) &&
+                       isValidSubscription(incoming()) &&
+                       isAdmin() &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['status', 'startsAt', 'expiresAt', 'updatedAt']);
+
+      allow delete: if isSignedIn() && isValidId(subId) && isAdmin();
+    }
+
+    match /adminSettings/{settingId} {
+      allow get: if isSignedIn() && settingId == 'singleton';
+      allow list: if isSignedIn() && isAdmin();
+      allow create, update: if isSignedIn() &&
+                               settingId == 'singleton' &&
+                               isAdmin() &&
+                               isValidAdminSettings(incoming()) &&
+                               incoming().keys().hasAll(['upiId', 'bankAccountName', 'bankAccountNumber', 'ifscCode', 'paymentInstructions', 'supportPhone', 'supportEmail', 'updatedAt']) &&
+                               incoming().keys().hasOnly(['upiId', 'bankAccountName', 'bankAccountNumber', 'ifscCode', 'paymentInstructions', 'supportPhone', 'supportEmail', 'updatedAt']);
+      allow delete: if false;
+    }
+  }
+}

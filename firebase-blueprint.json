@@ -1,0 +1,202 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "Authenticated Goa Services user profile (Customer, Business Owner, or Administrator).",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID" },
+        "name": { "type": "string" },
+        "email": { "type": "string" },
+        "phone": { "type": "string" },
+        "role": { "type": "string", "enum": ["CUSTOMER", "BUSINESS_OWNER", "ADMIN"] },
+        "preferredLanguage": { "type": "string", "enum": ["en", "hi", "mr", "kok"] },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()" }
+      },
+      "required": ["userId", "name", "email", "phone", "role", "preferredLanguage", "createdAt", "updatedAt"]
+    },
+    "Business": {
+      "title": "Business",
+      "description": "Local Goa business or service provider listing.",
+      "type": "object",
+      "properties": {
+        "ownerUserId": { "type": "string" },
+        "businessName": { "type": "string" },
+        "ownerName": { "type": "string" },
+        "mobileNumber": { "type": "string" },
+        "whatsappNumber": { "type": "string" },
+        "email": { "type": "string" },
+        "categoryId": { "type": "string" },
+        "categoryName": { "type": "string" },
+        "serviceDescription": { "type": "string" },
+        "address": { "type": "string" },
+        "village": { "type": "string" },
+        "town": { "type": "string" },
+        "district": { "type": "string", "enum": ["North Goa", "South Goa"] },
+        "pinCode": { "type": "string" },
+        "googleMapsLink": { "type": "string" },
+        "photoUris": { "type": "string" },
+        "workingHours": { "type": "string" },
+        "yearsOfExperience": { "type": "integer" },
+        "status": { "type": "string", "enum": ["PENDING", "APPROVED", "REJECTED", "SUSPENDED"] },
+        "planType": { "type": "string", "enum": ["FREE", "PREMIUM", "FEATURED"] },
+        "isFeatured": { "type": "boolean" },
+        "isVerified": { "type": "boolean" },
+        "isDemo": { "type": "boolean" },
+        "viewsCount": { "type": "integer" },
+        "callClicks": { "type": "integer" },
+        "whatsappClicks": { "type": "integer" },
+        "averageRating": { "type": "number" },
+        "reviewCount": { "type": "integer" },
+        "subscriptionExpiresAt": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerUserId", "businessName", "ownerName", "mobileNumber", "whatsappNumber", "email", "categoryId", "categoryName", "serviceDescription", "address", "village", "town", "district", "pinCode", "googleMapsLink", "photoUris", "workingHours", "yearsOfExperience", "status", "planType", "isFeatured", "isVerified", "isDemo", "viewsCount", "callClicks", "whatsappClicks", "averageRating", "reviewCount", "createdAt", "updatedAt"]
+    },
+    "Category": {
+      "title": "Category",
+      "description": "Service category in the Goa Services marketplace.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "iconKey": { "type": "string" },
+        "sortOrder": { "type": "integer" },
+        "isActive": { "type": "boolean" }
+      },
+      "required": ["name", "iconKey", "sortOrder", "isActive"]
+    },
+    "Location": {
+      "title": "Location",
+      "description": "Goa district, town, and village entry.",
+      "type": "object",
+      "properties": {
+        "district": { "type": "string", "enum": ["North Goa", "South Goa"] },
+        "town": { "type": "string" },
+        "village": { "type": "string" },
+        "isActive": { "type": "boolean" }
+      },
+      "required": ["district", "town", "village", "isActive"]
+    },
+    "Review": {
+      "title": "Review",
+      "description": "Customer review for an approved business.",
+      "type": "object",
+      "properties": {
+        "businessId": { "type": "string" },
+        "userId": { "type": "string" },
+        "userName": { "type": "string" },
+        "rating": { "type": "integer" },
+        "comment": { "type": "string" },
+        "serviceDate": { "type": "string" },
+        "isHidden": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["businessId", "userId", "userName", "rating", "comment", "serviceDate", "isHidden", "createdAt", "updatedAt"]
+    },
+    "Favourite": {
+      "title": "Favourite",
+      "description": "User-saved favourite business reference.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "businessId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "businessId", "createdAt"]
+    },
+    "Report": {
+      "title": "Report",
+      "description": "Customer report for incorrect or fraudulent listings.",
+      "type": "object",
+      "properties": {
+        "businessId": { "type": "string" },
+        "businessName": { "type": "string" },
+        "reporterUserId": { "type": "string" },
+        "reporterName": { "type": "string" },
+        "reason": { "type": "string" },
+        "details": { "type": "string" },
+        "status": { "type": "string", "enum": ["OPEN", "RESOLVED", "DISMISSED"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["businessId", "businessName", "reporterUserId", "reporterName", "reason", "details", "status", "createdAt", "updatedAt"]
+    },
+    "Subscription": {
+      "title": "Subscription",
+      "description": "Manual payment subscription upgrade request.",
+      "type": "object",
+      "properties": {
+        "businessId": { "type": "string" },
+        "businessName": { "type": "string" },
+        "ownerUserId": { "type": "string" },
+        "planType": { "type": "string", "enum": ["PREMIUM", "FEATURED"] },
+        "amountInr": { "type": "integer" },
+        "paymentReference": { "type": "string" },
+        "proofImageUri": { "type": "string" },
+        "status": { "type": "string", "enum": ["PENDING_APPROVAL", "ACTIVE", "REJECTED", "EXPIRED"] },
+        "startsAt": { "type": "integer" },
+        "expiresAt": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["businessId", "businessName", "ownerUserId", "planType", "amountInr", "paymentReference", "proofImageUri", "status", "createdAt", "updatedAt"]
+    },
+    "AdminSettings": {
+      "title": "AdminSettings",
+      "description": "Platform payment and support settings.",
+      "type": "object",
+      "properties": {
+        "upiId": { "type": "string" },
+        "bankAccountName": { "type": "string" },
+        "bankAccountNumber": { "type": "string" },
+        "ifscCode": { "type": "string" },
+        "paymentInstructions": { "type": "string" },
+        "supportPhone": { "type": "string" },
+        "supportEmail": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["upiId", "bankAccountName", "bankAccountNumber", "ifscCode", "paymentInstructions", "supportPhone", "supportEmail", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/User" },
+      "description": "User account profiles with strict owner/admin PII isolation."
+    },
+    "/businesses/{businessId}": {
+      "schema": { "$ref": "#/entities/Business" },
+      "description": "Goa service provider listings."
+    },
+    "/categories/{categoryId}": {
+      "schema": { "$ref": "#/entities/Category" },
+      "description": "Active service categories."
+    },
+    "/locations/{locationId}": {
+      "schema": { "$ref": "#/entities/Location" },
+      "description": "Goa districts, towns, and villages."
+    },
+    "/reviews/{reviewId}": {
+      "schema": { "$ref": "#/entities/Review" },
+      "description": "Customer reviews linked to businesses."
+    },
+    "/favourites/{favId}": {
+      "schema": { "$ref": "#/entities/Favourite" },
+      "description": "Customer favourite businesses."
+    },
+    "/reports/{reportId}": {
+      "schema": { "$ref": "#/entities/Report" },
+      "description": "Customer listing moderation reports."
+    },
+    "/subscriptions/{subId}": {
+      "schema": { "$ref": "#/entities/Subscription" },
+      "description": "Manual payment upgrade requests for business plans."
+    },
+    "/adminSettings/{settingId}": {
+      "schema": { "$ref": "#/entities/AdminSettings" },
+      "description": "Singleton platform payment and support instructions."
+    }
+  }
+}
